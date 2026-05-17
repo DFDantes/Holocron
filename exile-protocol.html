@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EXILE PROTOCOL — TRIBUNAL ACCESS TERMINAL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Cinzel:wght@400;700;900&family=Orbitron:wght@400;700;900&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --red: #ff2020;
+      --red-dim: #8b0000;
+      --red-glow: rgba(255, 32, 32, 0.4);
+      --cyan: #00ffe7;
+      --cyan-dim: #007a70;
+      --cyan-glow: rgba(0, 255, 231, 0.35);
+      --gold: #c8a84b;
+      --gold-dim: #6b5320;
+      --bg: #030608;
+      --surface: #080d10;
+      --surface2: #0c1318;
+      --text: #b8cdd4;
+      --text-dim: #4a6370;
+      --border: rgba(0, 255, 231, 0.15);
+      --border-red: rgba(255, 32, 32, 0.25);
+      --font-mono: 'Share Tech Mono', monospace;
+      --font-display: 'Cinzel', serif;
+      --font-ui: 'Orbitron', monospace;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0, 255, 231, 0.015) 2px, rgba(0, 255, 231, 0.015) 4px),
+        radial-gradient(ellipse 80% 60% at 50% 0%, rgba(0, 100, 90, 0.08) 0%, transparent 70%),
+        radial-gradient(ellipse 60% 40% at 50% 100%, rgba(139, 0, 0, 0.06) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Scanline flicker */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(to bottom,
+          transparent 0px,
+          transparent 3px,
+          rgba(0, 0, 0, 0.08) 3px,
+          rgba(0, 0, 0, 0.08) 4px);
+      pointer-events: none;
+      z-index: 9999;
+      animation: flicker 8s infinite;
+    }
+
+    @keyframes flicker {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      92% {
+        opacity: 1;
+      }
+
+      92.5% {
+        opacity: 0.85;
+      }
+
+      93% {
+        opacity: 1;
+      }
+
+      97% {
+        opacity: 1;
+      }
+
+      97.3% {
+        opacity: 0.7;
+      }
+
+      97.6% {
+        opacity: 1;
+      }
+    }
+
+    /* ═══════════════════════════════════════
+     LAYOUT
+  ═══════════════════════════════════════ */
+    #app {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 20px 60px;
+    }
+
+    /* ═══════════════════════════════════════
+     HEADER / CHROME
+  ═══════════════════════════════════════ */
+    .tribunal-header {
+      width: 100%;
+      max-width: 900px;
+      padding: 28px 0 20px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    .header-code {
+      font-family: var(--font-ui);
+      font-size: 10px;
+      letter-spacing: 4px;
+      color: var(--text-dim);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+    }
+
+    .tribunal-title {
+      font-family: var(--font-display);
+      font-size: clamp(22px, 5vw, 44px);
+      font-weight: 900;
+      letter-spacing: 6px;
+      text-transform: uppercase;
+      color: var(--cyan);
+      text-shadow: 0 0 30px var(--cyan-glow), 0 0 60px rgba(0, 255, 231, 0.15);
+      margin-bottom: 4px;
+    }
+
+    .tribunal-subtitle {
+      font-family: var(--font-display);
+      font-size: clamp(10px, 2vw, 13px);
+      letter-spacing: 8px;
+      color: var(--red);
+      text-shadow: 0 0 12px var(--red-glow);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .status-bar {
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--text-dim);
+      margin-top: 10px;
+    }
+
+    .status-bar span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--red);
+      box-shadow: 0 0 6px var(--red-glow);
+      animation: pulse-red 2s infinite;
+    }
+
+    .status-dot.active {
+      background: var(--cyan);
+      box-shadow: 0 0 6px var(--cyan-glow);
+      animation: pulse-cyan 2s infinite;
+    }
+
+    @keyframes pulse-red {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: 0.3
+      }
+    }
+
+    @keyframes pulse-cyan {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: 0.5
+      }
+    }
+
+    /* ═══════════════════════════════════════
+     PROGRESS TRACKER
+  ═══════════════════════════════════════ */
+    .progress-track {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      padding: 20px 0;
+      margin-bottom: 4px;
+    }
+
+    .progress-node {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 2px solid var(--text-dim);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-ui);
+      font-size: 10px;
+      color: var(--text-dim);
+      position: relative;
+      transition: all 0.5s ease;
+      flex-shrink: 0;
+    }
+
+    .progress-node.complete {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(0, 255, 231, 0.08);
+      box-shadow: 0 0 12px var(--cyan-glow);
+    }
+
+    .progress-node.active {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(200, 168, 75, 0.08);
+      box-shadow: 0 0 14px rgba(200, 168, 75, 0.5);
+      animation: node-pulse 1.5s infinite;
+    }
+
+    @keyframes node-pulse {
+
+      0%,
+      100% {
+        box-shadow: 0 0 14px rgba(200, 168, 75, 0.5)
+      }
+
+      50% {
+        box-shadow: 0 0 28px rgba(200, 168, 75, 0.9)
+      }
+    }
+
+    .progress-line {
+      flex: 1;
+      height: 1px;
+      background: var(--text-dim);
+      opacity: 0.3;
+      transition: all 0.5s ease;
+      min-width: 20px;
+    }
+
+    .progress-line.lit {
+      background: var(--cyan);
+      opacity: 0.5;
+      box-shadow: 0 0 4px var(--cyan-glow);
+    }
+
+    /* ═══════════════════════════════════════
+     PANEL / STAGE
+  ═══════════════════════════════════════ */
+    .stage {
+      width: 100%;
+      max-width: 900px;
+      display: none;
+    }
+
+    .stage.active {
+      display: block;
+      animation: stage-in 0.6s ease forwards;
+    }
+
+    @keyframes stage-in {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 32px 36px;
+      margin-bottom: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .panel::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+      opacity: 0.6;
+    }
+
+    .panel.red-top::before {
+      background: linear-gradient(90deg, transparent, var(--red), transparent);
+    }
+
+    .panel.gold-top::before {
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    }
+
+    .panel-label {
+      font-family: var(--font-ui);
+      font-size: 9px;
+      letter-spacing: 4px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .panel-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .council-message {
+      font-family: var(--font-display);
+      font-size: clamp(16px, 3vw, 22px);
+      font-weight: 700;
+      color: var(--gold);
+      line-height: 1.5;
+      text-shadow: 0 0 20px rgba(200, 168, 75, 0.4);
+      margin-bottom: 20px;
+    }
+
+    .flavor-text {
+      font-size: 13px;
+      line-height: 1.8;
+      color: var(--text);
+      border-left: 2px solid var(--border-red);
+      padding-left: 16px;
+      margin-bottom: 24px;
+      opacity: 0.85;
+    }
+
+    .puzzle-block {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      font-family: var(--font-mono);
+    }
+
+    .puzzle-label {
+      font-family: var(--font-ui);
+      font-size: 9px;
+      letter-spacing: 3px;
+      color: var(--red);
+      text-shadow: 0 0 8px var(--red-glow);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .puzzle-data {
+      font-size: 13px;
+      line-height: 1.9;
+      color: var(--cyan);
+      text-shadow: 0 0 8px rgba(0, 255, 231, 0.2);
+      word-break: break-all;
+      letter-spacing: 1px;
+    }
+
+    .puzzle-data.large {
+      font-size: 15px;
+      letter-spacing: 3px;
+      word-break: break-word;
+      line-height: 2.2;
+    }
+
+    .hint-text {
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 12px;
+      font-style: italic;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    /* ═══════════════════════════════════════
+     INPUT ROW
+  ═══════════════════════════════════════ */
+    .input-row {
+      display: flex;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .cipher-input {
+      flex: 1;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 12px 16px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      outline: none;
+      caret-color: var(--cyan);
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+
+    .cipher-input:focus {
+      border-color: var(--cyan-dim);
+      box-shadow: 0 0 16px rgba(0, 255, 231, 0.1), inset 0 0 8px rgba(0, 255, 231, 0.04);
+    }
+
+    .cipher-input.error {
+      border-color: var(--red);
+      box-shadow: 0 0 16px var(--red-glow);
+      animation: shake 0.4s ease;
+    }
+
+    @keyframes shake {
+
+      0%,
+      100% {
+        transform: translateX(0)
+      }
+
+      20% {
+        transform: translateX(-6px)
+      }
+
+      40% {
+        transform: translateX(6px)
+      }
+
+      60% {
+        transform: translateX(-4px)
+      }
+
+      80% {
+        transform: translateX(4px)
+      }
+    }
+
+    .submit-btn {
+      background: transparent;
+      border: 1px solid var(--cyan-dim);
+      color: var(--cyan);
+      font-family: var(--font-ui);
+      font-size: 10px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      padding: 12px 24px;
+      cursor: pointer;
+      transition: all 0.3s;
+      border-radius: 2px;
+    }
+
+    .submit-btn:hover {
+      background: rgba(0, 255, 231, 0.08);
+      border-color: var(--cyan);
+      box-shadow: 0 0 16px var(--cyan-glow);
+      text-shadow: 0 0 8px var(--cyan-glow);
+    }
+
+    .error-msg {
+      font-size: 11px;
+      color: var(--red);
+      text-shadow: 0 0 8px var(--red-glow);
+      margin-top: 8px;
+      min-height: 18px;
+      letter-spacing: 1px;
+      font-family: var(--font-ui);
+    }
+
+    /* ═══════════════════════════════════════
+     STAGE 3 — HIDDEN TEXT
+  ═══════════════════════════════════════ */
+    .hidden-passage {
+      font-size: 13px;
+      line-height: 2.0;
+      color: var(--text-dim);
+      position: relative;
+      user-select: text;
+    }
+
+    .hidden-word {
+      color: var(--bg);
+      background: var(--bg);
+      border-radius: 2px;
+      transition: all 0.6s ease;
+      cursor: default;
+      font-weight: bold;
+    }
+
+    .hidden-word.revealed {
+      color: var(--cyan);
+      background: rgba(0, 255, 231, 0.08);
+      text-shadow: 0 0 10px var(--cyan-glow);
+    }
+
+    .reveal-btn {
+      font-family: var(--font-ui);
+      font-size: 9px;
+      letter-spacing: 3px;
+      background: transparent;
+      border: 1px solid var(--border-red);
+      color: var(--red);
+      padding: 8px 16px;
+      cursor: pointer;
+      text-transform: uppercase;
+      margin-top: 16px;
+      margin-bottom: 4px;
+      transition: all 0.3s;
+      border-radius: 2px;
+    }
+
+    .reveal-btn:hover {
+      background: rgba(255, 32, 32, 0.08);
+      box-shadow: 0 0 12px var(--red-glow);
+    }
+
+    /* ═══════════════════════════════════════
+     STAGE 4 — FORCE RIDDLE
+  ═══════════════════════════════════════ */
+    .riddle-options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 20px 0;
+    }
+
+    .riddle-option {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 14px 20px;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text);
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-family: var(--font-mono);
+    }
+
+    .riddle-option:hover {
+      border-color: var(--cyan-dim);
+      color: var(--cyan);
+      background: rgba(0, 255, 231, 0.04);
+    }
+
+    .riddle-option .opt-key {
+      font-family: var(--font-ui);
+      font-size: 10px;
+      color: var(--text-dim);
+      width: 20px;
+      flex-shrink: 0;
+    }
+
+    /* ═══════════════════════════════════════
+     STAGE 5 — LIGHT/DARK CHOICE
+  ═══════════════════════════════════════ */
+    .choice-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 24px 0;
+    }
+
+    .choice-card {
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 28px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.4s;
+      background: var(--surface2);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .choice-card.light-card:hover {
+      border-color: rgba(200, 168, 75, 0.6);
+      box-shadow: 0 0 30px rgba(200, 168, 75, 0.2);
+    }
+
+    .choice-card.dark-card:hover {
+      border-color: rgba(255, 32, 32, 0.6);
+      box-shadow: 0 0 30px var(--red-glow);
+    }
+
+    .choice-icon {
+      font-size: 32px;
+      margin-bottom: 12px;
+      display: block;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+
+      0%,
+      100% {
+        transform: translateY(0)
+      }
+
+      50% {
+        transform: translateY(-6px)
+      }
+    }
+
+    .choice-title {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      margin-bottom: 8px;
+    }
+
+    .light-card .choice-title {
+      color: var(--gold);
+      text-shadow: 0 0 16px rgba(200, 168, 75, 0.5);
+    }
+
+    .dark-card .choice-title {
+      color: var(--red);
+      text-shadow: 0 0 16px var(--red-glow);
+    }
+
+    .choice-desc {
+      font-size: 11px;
+      color: var(--text-dim);
+      line-height: 1.6;
+      letter-spacing: 1px;
+    }
+
+    /* ═══════════════════════════════════════
+     STAGE 6 — HOLOCRON + FINAL
+  ═══════════════════════════════════════ */
+    .holocron-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+      position: relative;
+    }
+
+    .holocron {
+      width: 120px;
+      height: 120px;
+      position: relative;
+      margin-bottom: 40px;
+      animation: holo-spin 8s linear infinite;
+      transform-style: preserve-3d;
+    }
+
+    @keyframes holo-spin {
+      from {
+        transform: rotateY(0deg) rotateX(15deg)
+      }
+
+      to {
+        transform: rotateY(360deg) rotateX(15deg)
+      }
+    }
+
+    .holocron-face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border: 1px solid var(--red);
+      box-shadow: 0 0 20px var(--red-glow), inset 0 0 20px rgba(139, 0, 0, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .holo-svg {
+      width: 80px;
+      height: 80px;
+    }
+
+    .council-log {
+      width: 100%;
+      max-width: 600px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 24px;
+      font-family: var(--font-mono);
+    }
+
+    .log-entry {
+      display: none;
+      font-size: 12px;
+      color: var(--text-dim);
+      line-height: 1.8;
+      margin-bottom: 8px;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+
+    .log-entry.visible {
+      display: block;
+      opacity: 1;
+    }
+
+    .log-entry.highlight {
+      color: var(--cyan);
+    }
+
+    .log-entry.warning {
+      color: var(--gold);
+    }
+
+    .log-entry.critical {
+      color: var(--red);
+      font-family: var(--font-display);
+      font-size: 15px;
+      letter-spacing: 2px;
+    }
+
+    .final-verdict {
+      display: none;
+      text-align: center;
+      padding: 40px 20px;
+      animation: verdict-in 1.2s ease forwards;
+    }
+
+    .final-verdict.show {
+      display: block;
+    }
+
+    @keyframes verdict-in {
+      from {
+        opacity: 0;
+        transform: scale(0.9);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .verdict-stamp {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 8vw, 64px);
+      font-weight: 900;
+      letter-spacing: 8px;
+      color: var(--red);
+      text-shadow: 0 0 40px var(--red-glow), 0 0 80px rgba(255, 32, 32, 0.3);
+      border: 3px solid var(--red);
+      display: inline-block;
+      padding: 16px 40px;
+      margin-bottom: 32px;
+      animation: stamp-in 0.6s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+      transform: rotate(-3deg);
+    }
+
+    @keyframes stamp-in {
+      0% {
+        transform: scale(2) rotate(-3deg);
+        opacity: 0;
+      }
+
+      60% {
+        transform: scale(0.95) rotate(-3deg);
+      }
+
+      80% {
+        transform: scale(1.05) rotate(-3deg);
+      }
+
+      100% {
+        transform: scale(1) rotate(-3deg);
+        opacity: 1;
+      }
+    }
+
+    .final-line {
+      font-family: var(--font-display);
+      font-size: clamp(13px, 2.5vw, 18px);
+      letter-spacing: 4px;
+      color: var(--text-dim);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+    }
+
+    .final-line.bright {
+      color: var(--text);
+    }
+
+    .exile-text {
+      font-family: var(--font-display);
+      font-size: clamp(16px, 4vw, 28px);
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: var(--gold);
+      text-shadow: 0 0 20px rgba(200, 168, 75, 0.4);
+      margin-top: 20px;
+    }
+
+    .closing-sigil {
+      margin-top: 40px;
+      font-family: var(--font-ui);
+      font-size: 9px;
+      letter-spacing: 4px;
+      color: var(--text-dim);
+      opacity: 0.5;
+    }
+
+    /* ═══════════════════════════════════════
+     MISC / UTILITY
+  ═══════════════════════════════════════ */
+    .separator {
+      width: 100%;
+      max-width: 900px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border), transparent);
+      margin: 4px 0;
+    }
+
+    .corner-deco {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-color: var(--cyan-dim);
+      border-style: solid;
+      opacity: 0.4;
+    }
+
+    .corner-deco.tl {
+      top: 8px;
+      left: 8px;
+      border-width: 1px 0 0 1px;
+    }
+
+    .corner-deco.tr {
+      top: 8px;
+      right: 8px;
+      border-width: 1px 1px 0 0;
+    }
+
+    .corner-deco.bl {
+      bottom: 8px;
+      left: 8px;
+      border-width: 0 0 1px 1px;
+    }
+
+    .corner-deco.br {
+      bottom: 8px;
+      right: 8px;
+      border-width: 0 1px 1px 0;
+    }
+
+    .typewriter {
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .cursor-blink::after {
+      content: '█';
+      animation: blink 1s step-end infinite;
+      color: var(--cyan);
+    }
+
+    @keyframes blink {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: 0
+      }
+    }
+
+    .acrostic-line {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      margin-bottom: 4px;
+    }
+
+    .acrostic-first {
+      color: var(--red);
+      font-size: 16px;
+      font-weight: bold;
+      text-shadow: 0 0 10px var(--red-glow);
+      min-width: 16px;
+    }
+
+    .acrostic-rest {
+      color: var(--text-dim);
+      font-size: 13px;
+    }
+
+    .toggle-hint {
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 2px;
+      text-align: center;
+      margin-bottom: 12px;
+      font-family: var(--font-ui);
+      text-transform: uppercase;
+    }
+
+    @media (max-width: 600px) {
+      .panel {
+        padding: 20px 18px;
+      }
+
+      .choice-split {
+        grid-template-columns: 1fr;
+      }
+
+      .status-bar {
+        gap: 16px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="app">
+
+    <!-- ═══════════════════════ HEADER ═══════════════════════ -->
+    <header class="tribunal-header">
+      <div class="header-code">JEDI ORDER ARCHIVEd — REF: XL-7749-ALPHA — CLASSIFICATION: OMEGA</div>
+      <h1 class="tribunal-title">Ancient Holocron</h1>
+      <div class="tribunal-subtitle">Crack the Holocron</div>
+      <div class="status-bar">
+        <span><span class="status-dot"></span>SUBJECT: Uncracked</span>
+        <span><span class="status-dot active"></span>SESSION: ACTIVE</span>
+        <span><span class="status-dot"></span>ARCHIVE: Recovering</span>
+      </div>
+    </header>
+
+    <!-- ═══════════════════════ PROGRESS ═══════════════════════ -->
+    <div class="progress-track" id="progressTrack">
+      <div class="progress-node active" id="node-0">Ⅰ</div>
+      <div class="progress-line" id="line-0"></div>
+      <div class="progress-node" id="node-1">Ⅱ</div>
+      <div class="progress-line" id="line-1"></div>
+      <div class="progress-node" id="node-2">Ⅲ</div>
+      <div class="progress-line" id="line-2"></div>
+      <div class="progress-node" id="node-3">Ⅳ</div>
+      <div class="progress-line" id="line-3"></div>
+      <div class="progress-node" id="node-4">Ⅴ</div>
+      <div class="progress-line" id="line-4"></div>
+      <div class="progress-node" id="node-5">Ⅵ</div>
+    </div>
+
+    <div class="separator"></div>
+
+    <!-- ══════════════════════════════════════════════════════════
+       STAGE 1 — BINARY DECODING
+  ══════════════════════════════════════════════════════════ -->
+    <div class="stage active" id="stage-0">
+      <div class="panel">
+        <div class="corner-deco tl"></div>
+        <div class="corner-deco tr"></div>
+        <div class="corner-deco bl"></div>
+        <div class="corner-deco br"></div>
+        <div class="panel-label">STAGE I — INITIAL HOLOCRON HANDSHAKE</div>
+        <div class="council-message">Ancient encryption detected. Initial synchronization required.</div>
+        <div class="flavor-text">A damaged Holocron has been recovered from a collapsed archive deep within the Outer
+          Rim.
+          Most of its memory lattice is corrupted. The remaining fragments appear encrypted using archaic Jedi
+          transmission methods long abandoned by the Order.
+          Before the archive can continue restoring itself, the system requires proof that the operator understands the
+          oldest forms of encoded communication.
+          Decode the transmission. Restore the hidden word.
+        </div>
+        <div class="puzzle-block">
+          <div class="puzzle-label">// ENCRYPTED TRANSMISSION — RAW BINARY FEED</div>
+          <div class="puzzle-data">
+            01010110<br>
+            01001111<br>
+            01001001<br>
+            01000100
+          </div>
+          <div class="hint-text">Each row is one ASCII character. Eight bits per symbol. Convert binary to decimal, then
+            to letter. What four-letter word does the Archive speak?</div>
+        </div>
+        <div class="input-row">
+          <input class="cipher-input" id="input-0" type="text" placeholder="ENTER DECODED WORD" maxlength="10"
+            autocomplete="off" spellcheck="false">
+          <button class="submit-btn" onclick="checkAnswer(0)">TRANSMIT</button>
+        </div>
+        <div class="error-msg" id="err-0"></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════
+       STAGE 2 — CAESAR CIPHER
+  ══════════════════════════════════════════════════════════ -->
+    <div class="stage" id="stage-1">
+      <div class="panel red-top">
+        <div class="corner-deco tl"></div>
+        <div class="corner-deco tr"></div>
+        <div class="corner-deco bl"></div>
+        <div class="corner-deco br"></div>
+        <div class="panel-label">STAGE II — MEMORY FRAGMENT DECRYPTION</div>
+        <div class="council-message">Fragments of the cron.</div>
+        <div class="flavor-text">
+          The Order once encoded all sensitive directives using a cipher known only to senior members of the Temple
+          guard. The shift was sacred — tied to the number of holocrons recovered from the Outer Rim during the last
+          purge.<br><br>
+          Master Yaddle herself devised the offset. "Thirteen steps from the light," she wrote, "and you will find the
+          dark." But it is the reverse you need now — thirteen steps back toward the light.<br><br>
+          Reconstruct the hidden directive. Enter only the decoded phrase.
+        </div>
+        <div class="puzzle-block">
+          <div class="puzzle-label">// INTERCEPTED DIRECTIVE — CIPHER SHIFT ACTIVE</div>
+          <div class="puzzle-data large">GEHFG ABA</div>
+          <div class="hint-text">ROT-13 cipher. Each letter is shifted 13 positions forward in the alphabet. A→N, B→O,
+            and so on. Decode the two-word phrase.</div>
+        </div>
+        <div class="input-row">
+          <input class="cipher-input" id="input-1" type="text" placeholder="DECODED DIRECTIVE" maxlength="20"
+            autocomplete="off" spellcheck="false">
+          <button class="submit-btn" onclick="checkAnswer(1)">TRANSMIT</button>
+        </div>
+        <div class="error-msg" id="err-1"></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════
+       STAGE 3 — HIDDEN TEXT / ACROSTIC
+  ══════════════════════════════════════════════════════════ -->
+    <div class="stage" id="stage-2">
+      <div class="panel">
+        <div class="corner-deco tl"></div>
+        <div class="corner-deco tr"></div>
+        <div class="corner-deco bl"></div>
+        <div class="corner-deco br"></div>
+        <div class="panel-label">STAGE III — ARCHIVAL EXCAVATION</div>
+        <div class="council-message">The Council sees you clearly now. But do you see what has been hidden from you?
+        </div>
+        <div class="flavor-text">
+          The Archive seeded every formal decree with a secondary layer — a message for those still listening. The
+          Council inscribed it in the oldest tradition: a truth hidden in plain sight, written down the spine of the
+          document itself.<br><br>
+          Read the first letter of each line. The word they form is your key.
+        </div>
+        <div class="puzzle-block">
+          <div class="puzzle-label">// FORMAL DECREE — DOCUMENT XL-7749</div>
+          <div style="margin-bottom: 12px;">
+            <div class="acrostic-line"><span class="acrostic-first">S</span><span class="acrostic-rest">uch is the
+                judgment of the High Council, rendered in full:</span></div>
+            <div class="acrostic-line"><span class="acrostic-first">H</span><span class="acrostic-rest">aving violated
+                the sacred trust of the Order,</span></div>
+            <div class="acrostic-line"><span class="acrostic-first">A</span><span class="acrostic-rest">ll rights and
+                privileges are hereby revoked without term.</span></div>
+            <div class="acrostic-line"><span class="acrostic-first">D</span><span class="acrostic-rest">eath would have
+                been more merciful, some among us argued.</span></div>
+            <div class="acrostic-line"><span class="acrostic-first">O</span><span class="acrostic-rest">nly silence and
+                forgetting are your sentence now.</span></div>
+            <div class="acrostic-line"><span class="acrostic-first">W</span><span class="acrostic-rest">e release you to
+                the void between stars.</span></div>
+          </div>
+          <div class="hint-text">Take the first letter of each line and read them in sequence. That word is your
+            passphrase.</div>
+        </div>
+        <div class="input-row">
+          <input class="cipher-input" id="input-2" type="text" placeholder="THE HIDDEN WORD" maxlength="10"
+            autocomplete="off" spellcheck="false">
+          <button class="submit-btn" onclick="checkAnswer(2)">TRANSMIT</button>
+        </div>
+        <div class="error-msg" id="err-2"></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════
+       STAGE 4 — FORCE RIDDLE + REVERSED TEXT
+  ══════════════════════════════════════════════════════════ -->
+    <div class="stage" id="stage-3">
+      <div class="panel gold-top">
+        <div class="corner-deco tl"></div>
+        <div class="corner-deco tr"></div>
+        <div class="corner-deco bl"></div>
+        <div class="corner-deco br"></div>
+        <div class="panel-label">STAGE IV — THE RIDDLE OF THE LIVING FORCE</div>
+        <div class="council-message">You have come further than we expected. The Force is… not silent in you.</div>
+        <div class="flavor-text">
+          The ancient Masters posed this riddle to every Padawan who sought access to the deeper archive. It is not a
+          test of knowledge. It is a test of perception. The answer lives in the nature of the Force itself — and in the
+          reversed instruction below.
+        </div>
+        <div class="puzzle-block">
+          <div class="puzzle-label">// RIDDLE OF THE FIRST MASTER — RECOVERED FROM AHCH-TO RUINS</div>
+          <div class="puzzle-data"
+            style="font-size:14px; color: var(--gold); text-shadow: 0 0 10px rgba(200,168,75,0.3); line-height: 2.2; letter-spacing: 1px;">
+            I am in all living things, yet I have no body.<br>
+            I bind the galaxy together, yet I cannot be held.<br>
+            The Sith seek to master me. The Jedi seek to serve me.<br>
+            Both are wrong. I serve no one.<br>
+            I am not the dark side. I am not the light.<br>
+            What am I?
+          </div>
+          <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border);">
+            <div class="puzzle-label">// SECONDARY INSTRUCTION — MIRROR ENCODED</div>
+            <div class="puzzle-data" style="font-size: 13px; color: var(--text-dim); letter-spacing: 2px;">
+              .DRAWROF TI RETNE .FORCE EHT SI REWSNA EHT
+            </div>
+            <div class="hint-text">The secondary instruction is written in reverse. Read it backward to confirm what to
+              enter.</div>
+          </div>
+        </div>
+        <div class="riddle-options">
+          <div class="riddle-option" onclick="riddle(this,'wrong')"><span class="opt-key">A ›</span> THE DARK SIDE</div>
+          <div class="riddle-option" onclick="riddle(this,'correct')"><span class="opt-key">B ›</span> THE FORCE</div>
+          <div class="riddle-option" onclick="riddle(this,'wrong')"><span class="opt-key">C ›</span> MIDI-CHLORIANS
+          </div>
+          <div class="riddle-option" onclick="riddle(this,'wrong')"><span class="opt-key">D ›</span> THE LIVING LIGHT
+          </div>
+        </div>
+        <div class="error-msg" id="err-3"></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════
+       STAGE 5 — FALSE LIGHT/DARK CHOICE
+  ══════════════════════════════════════════════════════════ -->
+    <div class="stage" id="stage-4">
+      <div class="panel red-top">
+        <div class="corner-deco tl"></div>
+        <div class="corner-deco tr"></div>
+        <div class="corner-deco bl"></div>
+        <div class="corner-deco br"></div>
+        <div class="panel-label">STAGE V — THE FINAL ALIGNMENT TEST</div>
+        <div class="council-message">One question remains before the Holocron opens...</div>
+        <div class="flavor-text">
+          Recovered Force fragments indicate the Holocron once belonged to a Force-sensitive aligned strongly toward one
+          path.
+          To stabilize the remaining archive data, the system requires resonance calibration.
+          Choose the frequency the Holocron should synchronize with.
+          This selection will affect final decryption routing.
+        </div>
+        <div class="toggle-hint">SELECT RESONANCE CHANNEL</div>
+        <div class="choice-split">
+          <div class="choice-card light-card" onclick="chooseAlignment('light')">
+            <span class="choice-icon">✦</span>
+            <div class="choice-title">LIGHT SIDE</div>
+            <div class="choice-desc">Harmony. Clarity.<br>Preservation. Discipline.</div>
+          </div>
+          <div class="choice-card dark-card" onclick="chooseAlignment('dark')">
+            <span class="choice-icon">⬡</span>
+            <div class="choice-title">DARK SIDE</div>
+            <div class="choice-desc">Passion. Ambition.<br>Power. Domination.</div>
+          </div>
+        </div>
+        <div class="error-msg" id="err-4"></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════
+       STAGE 6 — HOLOCRON + FINAL VERDICT
+  ══════════════════════════════════════════════════════════ -->
+    <div class="stage" id="stage-5">
+      <div class="panel gold-top">
+        <div class="corner-deco tl"></div>
+        <div class="corner-deco tr"></div>
+        <div class="corner-deco bl"></div>
+        <div class="corner-deco br"></div>
+        <div class="panel-label">STAGE VI — HOLOCRON CORE UNSEALING</div>
+        <div class="council-message">Final archive layer reached. Holocron core synchronization in progress.</div>
+
+        <div class="holocron-container">
+          <!-- Animated SVG Holocron -->
+          <svg width="160" height="160" viewBox="0 0 160 160"
+            style="margin-bottom:32px; filter: drop-shadow(0 0 20px rgba(255,32,32,0.6)) drop-shadow(0 0 40px rgba(255,32,32,0.3));">
+            <!-- Outer rotating ring -->
+            <circle cx="80" cy="80" r="70" fill="none" stroke="rgba(255,32,32,0.4)" stroke-width="1"
+              stroke-dasharray="8 6" style="animation: holo-ring 4s linear infinite; transform-origin:80px 80px;">
+            </circle>
+            <!-- Middle ring -->
+            <circle cx="80" cy="80" r="55" fill="none" stroke="rgba(200,168,75,0.5)" stroke-width="1"
+              stroke-dasharray="12 4" style="animation: holo-ring-rev 3s linear infinite; transform-origin:80px 80px;">
+            </circle>
+            <!-- Inner ring -->
+            <circle cx="80" cy="80" r="40" fill="none" stroke="rgba(255,32,32,0.6)" stroke-width="1.5">
+            </circle>
+            <!-- Hexagon body -->
+            <polygon points="80,20 130,50 130,110 80,140 30,110 30,50" fill="rgba(8,13,16,0.9)" stroke="var(--red)"
+              stroke-width="1.5" style="filter: drop-shadow(0 0 8px rgba(255,32,32,0.5))" />
+            <!-- Inner glyph -->
+            <polygon points="80,42 106,57 106,87 80,102 54,87 54,57" fill="none" stroke="rgba(200,168,75,0.7)"
+              stroke-width="1" />
+            <!-- Center triangle -->
+            <polygon points="80,54 96,80 64,80" fill="none" stroke="rgba(255,32,32,0.9)" stroke-width="1.5"
+              style="animation: tri-pulse 2s ease-in-out infinite; transform-origin:80px 80px;" />
+            <!-- Center dot -->
+            <circle cx="80" cy="80" r="5" fill="var(--red)"
+              style="animation: dot-pulse 1.5s ease-in-out infinite; filter: blur(1px);" />
+            <!-- Corner marks -->
+            <line x1="80" y1="20" x2="80" y2="30" stroke="var(--cyan)" stroke-width="1.5" opacity="0.5" />
+            <line x1="130" y1="50" x2="121" y2="55" stroke="var(--cyan)" stroke-width="1.5" opacity="0.5" />
+            <line x1="130" y1="110" x2="121" y2="105" stroke="var(--cyan)" stroke-width="1.5" opacity="0.5" />
+            <line x1="80" y1="140" x2="80" y2="130" stroke="var(--cyan)" stroke-width="1.5" opacity="0.5" />
+            <line x1="30" y1="110" x2="39" y2="105" stroke="var(--cyan)" stroke-width="1.5" opacity="0.5" />
+            <line x1="30" y1="50" x2="39" y2="55" stroke="var(--cyan)" stroke-width="1.5" opacity="0.5" />
+            <style>
+              @keyframes holo-ring {
+                from {
+                  transform: rotate(0deg)
+                }
+
+                to {
+                  transform: rotate(360deg)
+                }
+              }
+
+              @keyframes holo-ring-rev {
+                from {
+                  transform: rotate(0deg)
+                }
+
+                to {
+                  transform: rotate(-360deg)
+                }
+              }
+
+              @keyframes tri-pulse {
+
+                0%,
+                100% {
+                  opacity: 1;
+                  transform: scale(1)
+                }
+
+                50% {
+                  opacity: 0.3;
+                  transform: scale(0.9)
+                }
+              }
+
+              @keyframes dot-pulse {
+
+                0%,
+                100% {
+                  opacity: 1;
+                  r: 5
+                }
+
+                50% {
+                  opacity: 0.4
+                }
+              }
+            </style>
+          </svg>
+
+          <!-- Council Log -->
+          <div class="council-log" id="councilLog">
+            <div class="log-entry" id="log0">[ ARCHIVE INTERFACE ] Recovering sealed Holocron memory core...</div>
+
+            <div class="log-entry" id="log1">[ ARCHIVE INTERFACE ] Synchronization stable. All decryption trials
+              completed.</div>
+
+            <div class="log-entry highlight" id="log2">[ MEMORY FRAGMENT ] Ancient Jedi encryption partially restored.
+            </div>
+
+            <div class="log-entry" id="log3">[ FORCE ECHO ] Residual consciousness detected inside archive lattice.
+            </div>
+
+            <div class="log-entry warning" id="log4">[ ARCHIVE INTERFACE ] Kyber resonance unstable. Recalibrating...
+            </div>
+
+            <div class="log-entry" id="log5">[ MEMORY FRAGMENT ] Hidden transmission discovered in final archive layer.
+            </div>
+
+            <div class="log-entry highlight" id="log6">[ ARCHIVE INTERFACE ] Translating corrupted Force echo...</div>
+
+            <div class="log-entry warning" id="log7">[ UNKNOWN RECORD ] Original archive source identified.</div>
+
+            <div class="log-entry" id="log8">[ ARCHIVE INTERFACE ] Unlocking sealed memory sequence...</div>
+
+            <div class="log-entry" id="log9">[ ARCHIVE INTERFACE ] Final archive integrity: 100%</div>
+
+            <div class="log-entry highlight" id="log10">[ ARCHIVE INTERFACE ] Hidden record successfully restored.</div>
+
+            <div class="log-entry warning" id="log11">[ HOLOCRON CORE ] Displaying recovered transmission...</div>
+          </div>
+        </div>
+
+        <!-- Final verdict (hidden initially) -->
+        <div class="final-verdict" id="finalVerdict">
+          <div class="verdict-stamp">APPEAL DENIED</div>
+          <div class="final-line bright">Recovered memory fragment decrypted.</div>
+          <div class="final-line" style="margin-top: 16px; color: var(--text-dim);">Archive restoration complete.</div>
+          <div class="final-line">Force imprint verified.</div>
+          <div class="final-line" style="margin-top: 8px;">Identity signature recovered.</div>
+          <div class="exile-text" style="margin-top: 32px; font-size: clamp(13px, 3vw, 20px);">
+            YOU REMAIN EXILED FROM THE GALAXY.
+          </div>
+          <div
+            style="margin-top: 32px; padding: 20px; border: 1px solid var(--border-red); border-radius: 2px; background: var(--surface2);">
+            <div
+              style="font-family: var(--font-display); font-size: 11px; letter-spacing: 3px; color: var(--text-dim); margin-bottom: 12px; text-transform: uppercase;">
+              Council Final Statement</div>
+            <div style="font-size: 13px; color: var(--text); line-height: 1.9; font-style: italic;">
+              "The Holocron did not contain forgotten Jedi teachings.
+              It contained a sealed disciplinary archive.
+              Some records were hidden for a reason."
+              — Archive Reconstruction Summary, Fragment KY-7749
+              <br><br><span style="color: var(--text-dim); font-size: 11px; font-style: normal;">— Grand Master Yoda,
+                closing remarks, Session XL-7749</span>
+            </div>
+          </div>
+          <div class="closing-sigil" style="margin-top: 40px;">
+            ◈ HOLOCRON ARCHIVE RECOVERY COMPLETE — MEMORY CORE SEALED ◈
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /#app -->
+
+  <script>
+    /* ══════════════════════════════════════════════════════════
+       STATE
+    ══════════════════════════════════════════════════════════ */
+    let currentStage = 0;
+    let riddleAnswered = false;
+    let alignmentChosen = false;
+
+    const answers = [
+      'VOID',        // Stage 0: binary → V O I D
+      'TRUST NONE',  // Stage 1: ROT-13 of GEHFG ABA
+      'SHADOW',      // Stage 2: acrostic S-H-A-D-O-W
+    ];
+
+    /* ══════════════════════════════════════════════════════════
+       INPUT CHECKING — TEXT STAGES 0,1,2
+    ══════════════════════════════════════════════════════════ */
+    function checkAnswer(stage) {
+      const input = document.getElementById(`input-${stage}`);
+      const err = document.getElementById(`err-${stage}`);
+      const val = input.value.trim().toUpperCase();
+
+      if (val === answers[stage]) {
+        err.textContent = '';
+        input.style.borderColor = 'var(--cyan)';
+        input.style.boxShadow = '0 0 16px var(--cyan-glow)';
+        input.disabled = true;
+        setTimeout(() => advanceStage(), 700);
+      } else {
+        input.classList.add('error');
+        err.textContent = `⬡ INCORRECT. THE ARCHIVE DOES NOT RECOGNIZE "${val}". TRY AGAIN.`;
+        setTimeout(() => input.classList.remove('error'), 500);
+        input.value = '';
+      }
+    }
+
+    // Allow Enter key
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      if (currentStage <= 2) checkAnswer(currentStage);
+    });
+
+    /* ══════════════════════════════════════════════════════════
+       RIDDLE — STAGE 3
+    ══════════════════════════════════════════════════════════ */
+    function riddle(el, result) {
+      if (riddleAnswered) return;
+      const err = document.getElementById('err-3');
+
+      if (result === 'correct') {
+        riddleAnswered = true;
+        el.style.borderColor = 'var(--cyan)';
+        el.style.color = 'var(--cyan)';
+        el.style.background = 'rgba(0,255,231,0.06)';
+        el.style.boxShadow = '0 0 14px var(--cyan-glow)';
+        err.textContent = '';
+        setTimeout(() => advanceStage(), 800);
+      } else {
+        el.style.borderColor = 'var(--red)';
+        el.style.color = 'var(--red)';
+        el.style.animation = 'shake 0.4s ease';
+        err.textContent = '⬡ INCORRECT. THE FORCE DOES NOT RESONATE WITH THAT ANSWER.';
+        setTimeout(() => {
+          el.style.borderColor = '';
+          el.style.color = '';
+          el.style.animation = '';
+        }, 1200);
+      }
+    }
+
+    /* ══════════════════════════════════════════════════════════
+       LIGHT/DARK CHOICE — STAGE 4 (both advance)
+    ══════════════════════════════════════════════════════════ */
+    function chooseAlignment(choice) {
+      if (alignmentChosen) return;
+      alignmentChosen = true;
+
+      const cards = document.querySelectorAll('.choice-card');
+      cards.forEach(c => c.style.opacity = '0.4');
+
+      const chosen = document.querySelector(`.${choice}-card`);
+      chosen.style.opacity = '1';
+
+      if (choice === 'light') {
+        chosen.style.borderColor = 'rgba(200,168,75,0.8)';
+        chosen.style.boxShadow = '0 0 30px rgba(200,168,75,0.3)';
+        document.getElementById('err-4').innerHTML =
+          '<span style="color:var(--gold)">⬥ ALIGNMENT RECORDED: LIGHT SIDE. Proceeding to final review...</span>';
+      } else {
+        chosen.style.borderColor = 'rgba(255,32,32,0.8)';
+        chosen.style.boxShadow = '0 0 30px var(--red-glow)';
+        document.getElementById('err-4').innerHTML =
+          '<span style="color:var(--red)">⬡ ALIGNMENT RECORDED: DARK SIDE. Proceeding to final review...</span>';
+      }
+
+      setTimeout(() => advanceStage(), 1400);
+    }
+
+    /* ══════════════════════════════════════════════════════════
+       STAGE ADVANCEMENT
+    ══════════════════════════════════════════════════════════ */
+    function advanceStage() {
+      // Mark current node complete
+      document.getElementById(`node-${currentStage}`).classList.remove('active');
+      document.getElementById(`node-${currentStage}`).classList.add('complete');
+      document.getElementById(`node-${currentStage}`).textContent = '✓';
+
+      // Light up connecting line
+      if (currentStage < 5) {
+        document.getElementById(`line-${currentStage}`).classList.add('lit');
+      }
+
+      // Hide current stage
+      document.getElementById(`stage-${currentStage}`).classList.remove('active');
+
+      currentStage++;
+
+      // Show next stage
+      const next = document.getElementById(`stage-${currentStage}`);
+      if (next) {
+        next.classList.add('active');
+        document.getElementById(`node-${currentStage}`).classList.add('active');
+        next.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      // Trigger holocron sequence on final stage
+      if (currentStage === 5) {
+        setTimeout(() => startHolocronSequence(), 600);
+      }
+    }
+
+    /* ══════════════════════════════════════════════════════════
+       HOLOCRON COUNCIL SEQUENCE
+    ══════════════════════════════════════════════════════════ */
+    function startHolocronSequence() {
+      const delays = [0, 1800, 3400, 5000, 7000, 9200, 11500, 14000, 16500, 19200, 22000, 25000];
+      const finalDelay = 27500;
+
+      delays.forEach((delay, i) => {
+        setTimeout(() => {
+          const entry = document.getElementById(`log${i}`);
+          if (entry) {
+            entry.classList.add('visible');
+            entry.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        }, delay);
+      });
+
+      // Final verdict
+      setTimeout(() => {
+        document.getElementById('node-5').classList.remove('active');
+        document.getElementById('node-5').classList.add('complete');
+        document.getElementById('node-5').textContent = '✗';
+        document.getElementById('node-5').style.borderColor = 'var(--red)';
+        document.getElementById('node-5').style.color = 'var(--red)';
+        document.getElementById('node-5').style.boxShadow = '0 0 14px var(--red-glow)';
+
+        document.getElementById('finalVerdict').classList.add('show');
+        document.getElementById('finalVerdict').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, finalDelay);
+    }
+  </script>
+
+</body>
+
+</html>
